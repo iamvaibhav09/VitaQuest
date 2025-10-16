@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitaQuest</title>
+    <!-- Tailwind CSS for modern, responsive styling --><script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            /* CHANGE: Lighter greenish background */
+            background-color: #f3fff3; 
+        }
+        /* Custom styles for the output cards */
+        .meal-card {
+            background-color: #fff;
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease-in-out;
+            border: 1px solid #e2e8f0;
+        }
+        .meal-card:hover {
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15);
+        }
+        /* New gradient with colors for transformation and growth */
+        .quest-gradient {
+            background: linear-gradient(135deg, #7c3aed, #10b981); /* Deeper Purple to Strong Green */
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800; /* Extra bold for impact */
+        }
+        /* Style for the "seed" dot on the 'i' */
+        .nutri-i-dot {
+            position: absolute;
+            top: -0.4rem; /* Adjusted for better alignment */
+            left: 50%;
+            transform: translateX(-50%);
+            display: inline-block;
+            width: 0.5rem;
+            height: 0.5rem;
+            background: linear-gradient(45deg, #fcd34d, #f59e0b); /* Brighter Gold */
+            border-radius: 50%;
+            box-shadow: 0 0 5px #f59e0b; /* Subtle glow */
+        }
+        /* Styling for the modal/assistant overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7); /* Darker background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        /* Changed to orange-ish color */
+        #motivationQuote {
+            background: linear-gradient(145deg, #fffbe6, #fff3cd); /* Soft yellow to light orange gradient */
+            border: 1px solid #ffeb8a;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        /* NEW: Bolder text for the motivational quote */
+        #motivationQuote p {
+            font-weight: 600; /* Semibold */
+            color: #5a5a5a; /* Slightly darker gray for better contrast with new background */
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4 sm:p-6 text-gray-900">
+    
+    <!-- API Key Warning Message --><div id="apiKeyMessage" class="hidden w-full max-w-2xl bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-xl shadow-md mb-6" role="alert">
+        <p class="font-bold">⚠️ API Key Missing! (LIVE MODE)</p>
+        <p>You must paste your Google AI API key into the 'const API_KEY' variable in the script tag at the bottom of this file. The app is currently disabled.</p>
+    </div>
+
+    <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden p-6 sm:p-8 space-y-8">
+        <header class="text-center space-y-2 flex flex-col items-center">
+            <h1 id="appTitle" class="4xl sm:text-5xl font-extrabold quest-gradient">
+                V<span class="relative inline-block">i<span class="nutri-i-dot"></span></span>taQuest
+            </h1>
+            <p class="text-base sm:text-lg text-gray-500 font-semibold">Your journey to a healthier you begins here.</p>
+        </header>
+
+        <div class="flex border-b border-gray-200">
+            <button id="planTab" class="py-2 px-4 text-sm font-bold focus:outline-none transition-colors duration-200 border-b-2 border-cyan-500 text-cyan-600">My Plan</button>
+            <button id="searchTab" class="py-2 px-4 text-sm font-bold focus:outline-none transition-colors duration-200 border-b-2 border-transparent text-gray-500 hover:text-cyan-600">Search</button>
+        </div>
+
+        <div id="planContent" class="space-y-8">
+            <!-- REVERTED: Motivational Quote Section to simpler styling --><div id="motivationQuote" class="text-center p-4 sm:p-6 rounded-2xl">
+                <p class="text-sm italic">"The journey of a thousand miles begins with a single step."</p>
+            </div>
+            <!-- END REVERTED --><div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 rounded-xl bg-gray-50 border border-gray-200 shadow-md">
+                <!-- Input Fields --><div>
+                    <label for="gender" class="block text-sm font-medium text-gray-700">Gender</label>
+                    <select id="gender" class="mt-1 block w-full rounded-lg border-gray-300 shadow-inner focus:border-cyan-500 focus:ring-cyan-500 p-3">
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="others">Others</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="age" class="block text-sm font-medium text-gray-700">Age</label>
+                    <input type="number" id="age" placeholder="e.g., 30" class="mt-1 block w-full rounded-lg border-gray-300 shadow-inner focus:border-cyan-500 focus:ring-cyan-500 p-3">
+                </div>
+                <div>
+                    <label for="weight" class="block text-sm font-medium text-gray-700">Weight (kg)</label>
+                    <input type="number" id="weight" placeholder="e.g., 75" class="mt-1 block w-full rounded-lg border-gray-300 shadow-inner focus:border-cyan-500 focus:ring-cyan-500 p-3">
+                </div>
+                <div>
+                    <label for="height" class="block text-sm font-medium text-gray-700">Height (cm)</label>
+                    <input type="number" id="height" placeholder="e.g., 175" class="mt-1 block w-full rounded-lg border-gray-300 shadow-inner focus:border-cyan-500 focus:ring-cyan-500 p-3">
+                </div>
+                <div class="col-span-1 md:col-span-2">
+                    <label for="goal" class="block text-sm font-medium text-gray-700">Your Goal</label>
+                    <select id="goal" class="mt-1 block w-full rounded-lg border-gray-300 shadow-inner focus:border-cyan-500 focus:ring-cyan-500 p-3">
+                        <option value="muscle gain">Muscle Gain</option>
+                        <option value="weight loss">Weight Loss</option>
+                        <option value="healthy maintenance">Healthy Maintenance</option>
+                    </select>
+                </div>
+                <div class="col-span-1 md:col-span-2">
+                    <label for="preferences" class="block text-sm font-medium text-gray-700">Dietary Preferences / Restrictions (e.g., Vegetarian, Gluten-Free, Indian Cuisine)</label>
+                    <textarea id="preferences" rows="3" placeholder="e.g., vegetarian, gluten-free, or 'Indian cuisine'" class="mt-1 block w-full rounded-lg border-gray-300 shadow-inner focus:border-cyan-500 focus:ring-cyan-500 p-3"></textarea>
+                </div>
+            </div>
+
+            <div class="flex flex-col items-center space-y-4">
+                <button id="generateBtn" class="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-violet-600 to-cyan-500 text-white font-bold rounded-full hover:from-cyan-500 hover:to-violet-600 transition-all duration-500 shadow-lg hover:shadow-xl transform hover:scale-105">
+                    Generate My Plan
+                </button>
+                <div id="loader" class="hidden text-center text-gray-500 flex flex-col items-center space-y-3 p-4">
+                    <!-- Simple Spinning Loader --><svg class="animate-spin h-8 w-8 text-cyan-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <!-- End Simple Spinning Loader --><p id="loadingMessage" class="mt-2 text-sm font-semibold">Mapping the path to your next milestone...</p>
+                </div>
+            </div>
+
+            <div id="milestone" class="hidden text-center p-4 sm:p-6 bg-emerald-100 rounded-2xl border border-emerald-300 shadow-inner">
+                <div class="flex items-center justify-center space-x-2 text-emerald-700 font-extrabold text-lg mb-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+                    </svg>
+                    <span>Milestone Reached!</span>
+                </div>
+                <p class="text-base text-gray-700">Congratulations on taking this step. Your personalized plan is the first triumph on your VitaQuest!</p>
+            </div>
+            
+            <!-- NEW LLM FEATURE BUTTONS --><div id="featureButtons" class="hidden flex flex-col sm:flex-row justify-center gap-4 pt-4 border-t border-gray-200">
+                <button id="fridgeBtn" class="px-4 py-3 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors shadow-md transform hover:scale-105">
+                    🧑‍🍳 What Can I Make?
+                </button>
+                <button id="cravingsBtn" class="px-4 py-3 bg-rose-500 text-white font-semibold rounded-xl hover:bg-rose-600 transition-colors shadow-md transform hover:scale-105">
+                    ❤️ Cravings Counselor
+                </button>
+            </div>
+            <!-- /NEW LLM FEATURE BUTTONS --><div id="resultContainer" class="hidden mt-6">
+                <h3 class="2xl font-bold text-gray-800 mb-4 text-center">Your Personalized Plan</h3>
+                <div id="resultCards" class="space-y-6"></div>
+            </div>
+            
+        </div>
+
+        <div id="searchContent" class="hidden space-y-6">
+            <div class="flex items-center space-x-2">
+                <input type="text" id="searchBar" placeholder="Search for a meal, e.g., 'Chole Masala'" class="flex-1 rounded-lg border-gray-300 shadow-inner focus:border-cyan-500 focus:ring-cyan-500 p-3">
+                <button id="searchBtn" class="px-6 py-3 bg-gradient-to-r from-teal-500 to-cyan-600 text-white font-bold rounded-xl hover:from-teal-600 hover:to-cyan-700 transition-all duration-300 shadow-md transform hover:scale-105">
+                    Search
+                </button>
+            </div>
+
+            <div id="searchLoader" class="hidden text-center text-gray-500">
+                <svg class="animate-spin h-8 w-8 text-cyan-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p id="searchLoadingMessage" class="mt-2 text-sm font-semibold">Consulting the Wise Scrolls for meal details...</p>
+            </div>
+
+            <div id="searchResults" class="hidden">
+                <h3 class="2xl font-bold text-gray-800 mb-4 text-center">Search Result & Suggestions</h3>
+                <div id="searchResultCard"></div>
+                <h4 class="text-xl font-bold text-gray-800 mb-4 mt-8 text-center">Suggested for You</h4>
+                <div id="suggestionCards" class="space-y-6 mt-4"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 1. What's In My Fridge Modal --><div id="fridgeModal" class="modal-overlay hidden">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-11/12 max-w-lg modal-content transform transition-transform duration-300 scale-100">
+            <h3 class="text-2xl font-bold text-green-600 mb-4">🧑‍🍳 What Can I Make?</h3>
+            <p class="text-sm text-gray-600 mb-4">Enter the main ingredients you currently have. We'll generate a recipe just for you!</p>
+            
+            <label for="fridgeInput" class="block text-sm font-medium text-gray-700 mb-2">Available Ingredients (separated by comma):</label>
+            <textarea id="fridgeInput" rows="3" placeholder="e.g., chicken breast, onion, rice, canned tomatoes, spinach" class="w-full rounded-lg border-gray-300 shadow-inner focus:border-green-500 focus:ring-green-500 p-3 mb-4"></textarea>
+            
+            <label for="fridgeDietInput" class="block text-sm font-medium text-gray-700 mb-2">Dietary Goals/Cuisine (Optional):</label>
+            <input type="text" id="fridgeDietInput" placeholder="e.g., high protein, vegetarian, Indian cuisine" class="w-full rounded-lg border-gray-300 shadow-inner focus:border-green-500 focus:ring-green-500 p-3 mb-4">
+
+            <div id="fridgeLoader" class="hidden text-center text-gray-500 mb-4">
+                 <svg class="animate-spin h-6 w-6 text-green-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p id="fridgeLoadingMessage" class="mt-2 text-sm font-semibold">Generating custom recipe...</p>
+            </div>
+            
+            <div id="fridgeResult" class="text-sm text-gray-700 space-y-2 mb-4"></div>
+
+            <div class="flex justify-between items-center">
+                <button id="getFridgeRecipeBtn" class="px-4 py-2 bg-green-600 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors shadow-md">
+                    Generate Recipe
+                </button>
+                <button id="closeFridgeBtn" class="px-4 py-2 bg-gray-300 text-gray-700 font-semibold rounded-xl hover:bg-gray-400 transition-colors shadow-md">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- /What's In My Fridge Modal --><!-- 2. Cravings Counselor Modal --><div id="cravingsModal" class="modal-overlay hidden">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-11/12 max-w-lg modal-content transform transition-transform duration-300 scale-100">
+            <h3 class="text-2xl font-bold text-rose-500 mb-4">❤️ Cravings Counselor</h3>
+            <p class="text-sm text-gray-600 mb-4">Tell me what you are craving or how you are feeling, and I'll help you find a smart, supportive solution.</p>
+            
+            <textarea id="cravingsInput" rows="3" placeholder="I'm craving a giant chocolate chip cookie and feel stressed." class="w-full rounded-lg border-gray-300 shadow-inner focus:border-rose-500 focus:ring-rose-500 p-3 mb-4"></textarea>
+            
+            <div id="cravingsLoader" class="hidden text-center text-gray-500 mb-4">
+                <svg class="animate-spin h-6 w-6 text-rose-500 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p id="cravingsLoadingMessage" class="mt-2 text-sm font-semibold">Consulting the Coach...</p>
+            </div>
+            
+            <div id="cravingsResult" class="text-sm text-gray-700 space-y-2 mb-4"></div>
+
+            <div class="flex justify-end">
+                <button id="closeCravingsBtn" class="px-4 py-2 bg-gray-300 text-gray-700 font-semibold rounded-xl hover:bg-gray-400 transition-colors shadow-md">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- /Cravings Counselor Modal --><script>
+        // --- CONFIGURATION ---
+        // !!! IMPORTANT: PASTE YOUR GOOGLE AI API KEY HERE !!!
+        const API_KEY = "AIzaSyBuO13Nsrqx2WCZRCEOSkbmiKHNbdc74pA"; 
+        const BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
+        
+        // --- MAX SPEED: Using the fastest model for structured data ---
+        const API_URL_FAST = `${BASE_URL}gemini-2.5-flash:generateContent?key=${API_KEY}`;
+        
+        // Global state variables
+        let lastGeneratedPlan = [];
+        let progressBarTimeout; 
+
+        // --- DOM ELEMENTS ---
+        const loader = document.getElementById('loader');
+        const generateBtn = document.getElementById('generateBtn');
+        const resultCards = document.getElementById('resultCards');
+        const milestoneDiv = document.getElementById('milestone');
+        const quoteDiv = document.getElementById('motivationQuote');
+        const apiKeyMessage = document.getElementById('apiKeyMessage');
+        const featureButtons = document.getElementById('featureButtons');
+        const loadingMessage = document.getElementById('loadingMessage');
+        
+        // --- ADDED MISSING SEARCH ELEMENTS ---
+        const searchResultsDiv = document.getElementById('searchResults');
+        const searchResultCardDiv = document.getElementById('searchResultCard');
+        const suggestionCards = document.getElementById('suggestionCards');
+        const searchLoader = document.getElementById('searchLoader');
+        const searchLoadingMessage = document.getElementById('searchLoadingMessage');
+        const searchBar = document.getElementById('searchBar');
+        const searchBtn = document.getElementById('searchBtn');
+        // ------------------------------------
+
+        // Modal elements...
+        const fridgeBtn = document.getElementById('fridgeBtn');
+        const fridgeModal = document.getElementById('fridgeModal');
+        const fridgeLoader = document.getElementById('fridgeLoader');
+        const fridgeLoadingMessage = document.getElementById('fridgeLoadingMessage');
+        const fridgeResult = document.getElementById('fridgeResult');
+        const getFridgeRecipeBtn = document.getElementById('getFridgeRecipeBtn');
+        const closeFridgeBtn = document.getElementById('closeFridgeBtn');
+        const fridgeInput = document.getElementById('fridgeInput');
+        const fridgeDietInput = document.getElementById('fridgeDietInput');
+
+
+        const cravingsBtn = document.getElementById('cravingsBtn');
+        const actionLoader = document.getElementById('actionLoader'); // Re-using this ID from removed modals
+        
+        // Cravings Modal Elements
+        const cravingsModal = document.getElementById('cravingsModal');
+        const cravingsLoader = document.getElementById('cravingsLoader');
+
+        const cravingsInput = document.getElementById('cravingsInput');
+        const closeCravingsBtn = document.getElementById('closeCravingsBtn');
+        const cravingsResult = document.getElementById('cravingsResult');
+        // End Modal Elements
+
+
+        const quotes = [
+            "The journey of a thousand miles begins with a single step.",
+            "Health is not about the weight you lose, but the life you gain.",
+            "Your body can stand almost anything. It's your mind that you have to convince.",
+            "Believe you can and you're halfway there."
+        ];
+        
+        // --- CORE API FUNCTION WITH RETRY (Optimized for speed and resilience) ---
+        async function generateContentWithRetry(prompt, systemInstruction, initialLoadingElement) {
+            if (API_KEY === "") {
+                throw new Error("API Key is missing. Please paste your key into the code.");
+            }
+
+            const MAX_RETRIES = 10; 
+            let delay = 3000; // Start with 3 seconds delay for stability
+
+            for (let i = 0; i < MAX_RETRIES; i++) {
+                try {
+                    const payload = {
+                        contents: [{ parts: [{ text: prompt }] }],
+                        tools: [{ "google_search": {} }],
+                        systemInstruction: { parts: [{ text: systemInstruction }] },
+                        generationConfig: {
+                            temperature: 0.3 // CRITICAL FIX: Use low temperature for stable JSON output
+                        }
+                    };
+
+                    const response = await fetch(API_URL_FAST, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.status === 429) {
+                        if (i < MAX_RETRIES - 1) {
+                            // VISUAL FEEDBACK FOR RETRY
+                            initialLoadingElement.textContent = `Server busy (429). Retrying in ${delay / 1000} seconds...`;
+                            console.warn(`429 Too Many Requests. Retrying in ${delay / 1000} seconds...`);
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            delay *= 2; // Exponential backoff
+                            continue;
+                        } else {
+                            throw new Error("Failed after all retries. The server is currently too busy (429).");
+                        }
+                    }
+
+                    if (!response.ok) {
+                         // Throw status code (404, 503, 500, etc.)
+                         throw new Error(`API call failed with status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    
+                    if (!jsonText) {
+                        throw new Error(`No content returned from API.`);
+                    }
+
+                    // --- CHECK IF WE NEED TO RETURN CLEAN JSON OR RAW TEXT ---
+                    // JSON parsing logic should only run if the system instruction implies JSON output (Plan, Search, Fridge)
+                    if (systemInstruction.includes('JSON') || systemInstruction.includes('object')) {
+                        // --- CRITICAL FIX FOR ALL JSON PARSING (Aggressively find and extract the JSON object/array) ---
+                        // 1. Remove markdown wrappers first
+                        let cleanJsonText = jsonText.replace(/```json|```/g, '').trim();
+
+                        // 2. Safely find the first opening bracket/brace and the last closing bracket/brace
+                        const firstBraceIndex = Math.min(
+                            cleanJsonText.indexOf('{') > -1 ? cleanJsonText.indexOf('{') : Infinity,
+                            cleanJsonText.indexOf('[') > -1 ? cleanJsonText.indexOf('[') : Infinity
+                        );
+
+                        if (firstBraceIndex === Infinity) {
+                            throw new Error(`No valid JSON start found in response: ${cleanJsonText.substring(0, 50)}...`);
+                        }
+
+                        const jsonStartChar = cleanJsonText[firstBraceIndex];
+                        let lastBraceIndex;
+
+                        if (jsonStartChar === '[') {
+                            lastBraceIndex = cleanJsonText.lastIndexOf(']');
+                        } else if (jsonStartChar === '{') {
+                            lastBraceIndex = cleanJsonText.lastIndexOf('}');
+                        }
+
+                        if (lastBraceIndex === -1 || lastBraceIndex < firstBraceIndex) {
+                            throw new Error(`Could not find matching JSON end structure in response: ${cleanJsonText.substring(0, 50)}...`);
+                        }
+
+                        // Extract the clean JSON string
+                        cleanJsonText = cleanJsonText.substring(firstBraceIndex, lastBraceIndex + 1);
+                        // --- END CRITICAL FIX ---
+                        return JSON.parse(cleanJsonText);
+                    } else {
+                        // Return raw text for pipe-separated output (Cravings Counselor)
+                        return jsonText;
+                    }
+
+
+                } catch (error) {
+                    // Catch network errors, JSON parsing errors, and non-429 HTTP errors
+                    if (error.message.includes('429')) {
+                        // Handled by the continue logic above
+                        continue;
+                    }
+                    if (error.message.includes('JSON') || error.message.includes('Could not find') || error.message.includes('Unexpected token') || error.message.includes('SyntaxError')) {
+                        // If parsing fails, retry as the model might output garbage once
+                         if (i < MAX_RETRIES - 1) {
+                            initialLoadingElement.textContent = `Fixing JSON error. Retrying in ${delay / 1000} seconds...`;
+                            console.warn(`JSON Parse Error. Retrying in ${delay / 1000} seconds...`);
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                    }
+                    throw new Error(`Critical Error: ${error.message}`); 
+                }
+            }
+            throw new Error("Failed to get a valid response after all attempts.");
+        }
+
+
+        // Helper function to build the meal card HTML
+        function buildMealCard(meal, isDetailed = true) {
+            const recipeHtml = isDetailed && meal.recipe ? `
+                <details class="mt-4 w-full">
+                    <summary class="font-semibold text-gray-700 cursor-pointer hover:text-teal-600 transition-colors">Show Recipe</summary>
+                    <div class="mt-2 space-y-3 p-3 bg-gray-50 rounded-lg">
+                        <h6 class="font-bold text-sm text-gray-700">Ingredients:</h6>
+                        <ul class="list-disc list-inside text-sm text-gray-600 space-y-1">
+                            ${meal.recipe.ingredients.map(item => `<li>${item}</li>`).join('')}
+                        </ul>
+                        <h6 class="font-bold text-sm text-gray-700 mt-3">Instructions:</h6>
+                        <ol class="list-decimal list-inside text-sm text-gray-600 space-y-1">
+                            ${meal.recipe.instructions.map(item => `<li>${item}</li>`).join('')}
+                        </ol>
+                    </div>
+                </details>
+            ` : '';
+
+            const mealCardHtml = `
+                <div class="meal-card flex flex-col items-center p-6">
+                    <h4 class="text-xl font-bold text-teal-600">${meal.mealType || meal.title}</h4>
+                    <h5 class="text-md font-semibold text-gray-800 mt-2">${meal.mealType ? meal.title : ''}</h5>
+                    <p class="text-sm text-gray-600 mt-2 text-center">${meal.description}</p>
+                    
+                    <div class="mt-4 w-full p-4 bg-gray-100 rounded-xl border border-gray-200 grid grid-cols-3 sm:grid-cols-5 gap-y-3 text-center">
+                        ${Object.entries(meal.nutritionFacts).map(([key, value]) => `
+                            <div class="flex flex-col items-center">
+                                <span class="text-xs text-gray-500 capitalize">${key.replace(/([A-Z])/g, ' $1')}</span>
+                                <span class="font-bold text-sm text-cyan-600">${value}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                    ${recipeHtml}
+                </div>
+            `;
+            return mealCardHtml;
+        }
+
+        // Helper function to build the suggestion card HTML (now includes recipe)
+        function buildSuggestionCard(suggestion) {
+            const recipeHtml = suggestion.recipe ? `
+                <details class="mt-2 w-full">
+                    <summary class="font-semibold text-gray-700 cursor-pointer hover:text-cyan-600 transition-colors text-sm">View Full Recipe</summary>
+                    <div class="mt-2 space-y-2 p-2 bg-white rounded-lg border border-gray-200">
+                        <h6 class="font-bold text-xs text-gray-700">Ingredients:</h6>
+                        <ul class="list-disc list-inside text-xs text-gray-600 space-y-1">
+                            ${suggestion.recipe.ingredients.map(item => `<li>${item}</li>`).join('')}
+                        </ul>
+                        <h6 class="font-bold text-xs text-gray-700 mt-2">Instructions:</h6>
+                        <ol class="list-decimal list-inside text-xs text-gray-600 space-y-1">
+                            ${suggestion.recipe.instructions.map(item => `<li>${item}</li>`).join('')}
+                        </ol>
+                    </div>
+                </details>
+            ` : '';
+
+            return `
+                <div class="p-4 bg-gray-50 rounded-xl border border-gray-200">
+                    <h5 class="lg font-semibold text-gray-800">${suggestion.title}</h5>
+                    <p class="text-sm text-gray-600 mt-1">${suggestion.description}</p>
+                    <div class="mt-3 grid grid-cols-2 gap-2 text-center text-xs text-gray-600">
+                        ${Object.entries(suggestion.nutritionFacts).map(([key, value]) => `
+                            <div><span class="font-bold text-cyan-700">${value}</span> ${key.replace(/([A-Z])/g, ' $1')}</div>
+                        `).join('')}
+                    </div>
+                    ${recipeHtml}
+                </div>
+            `;
+        }
+
+        // --- NEW FEATURE LOGIC (What Can I Make?) ---
+
+        function openFridgeModal() {
+            // Reset modal state
+            document.getElementById('fridgeResult').innerHTML = '<p class="text-center text-gray-500">Enter your ingredients and goals above.</p>';
+            document.getElementById('fridgeInput').value = '';
+            document.getElementById('fridgeDietInput').value = '';
+            document.getElementById('getFridgeRecipeBtn').disabled = false;
+            document.getElementById('fridgeModal').classList.remove('hidden');
+        }
+
+        async function generateFridgeRecipe() {
+            const ingredients = fridgeInput.value.trim();
+            const dietGoal = fridgeDietInput.value.trim();
+            
+            if (!ingredients) {
+                fridgeResult.innerHTML = '<p class="text-red-500">Please list the ingredients you have!</p>';
+                return;
+            }
+
+            const prompt = `
+                You are a master chef and nutritionist. Based ONLY on the following ingredients: "${ingredients}", generate ONE unique recipe that maximizes nutrition and flavor.
+                
+                Dietary/Cuisine Goal (if provided): ${dietGoal || 'General healthy meal.'}
+                
+                Respond ONLY with a single JSON object for the final meal.
+                The object must have the following properties: title, description, recipe (ingredients: array of strings, instructions: array of strings), and nutritionFacts (calories, protein, fat, carbs, fiber).
+            `;
+
+            const systemInstruction = "You MUST respond ONLY with a single valid JSON object for the NEW recipe. Ensure the structure matches the request exactly. No other text. **Crucial Instruction:** The generated recipe must primarily use the provided ingredients. You are authorized to introduce standard, healthy cooking staples not explicitly listed (e.g., salt, pepper, oil, garlic, onion, butter, common spices, vinegar, water, flour/cornstarch) to ensure the meal is tasty and fully realized. When generating titles for international cuisine, prioritize specific, well-known names (e.g., 'Chole Masala') over generic descriptions, but avoid rare or complex foreign terms. The goal is clarity and authenticity.";
+
+            getFridgeRecipeBtn.disabled = true;
+            getFridgeRecipeBtn.textContent = 'Generating...';
+            fridgeLoader.classList.remove('hidden');
+            fridgeResult.innerHTML = '';
+            fridgeLoadingMessage.textContent = 'Generating custom recipe...';
+            
+            try {
+                const generatedMeal = await generateContentWithRetry(prompt, systemInstruction, fridgeLoadingMessage);
+                
+                if (generatedMeal && generatedMeal.title) {
+                    fridgeResult.innerHTML = `<div class="mt-4 p-4 bg-emerald-100 rounded-lg border border-emerald-200">
+                        <h4 class="text-xl font-bold text-emerald-700">Your Custom Dish:</h4>
+                        ${buildMealCard(generatedMeal, true)}
+                    </div>`;
+                } else {
+                    throw new Error('Invalid recipe structure returned.');
+                }
+            } catch (error) {
+                fridgeResult.innerHTML = `<p class="text-red-500">❌ Recipe generation failed: ${error.message}</p>`;
+            } finally {
+                getFridgeRecipeBtn.disabled = false;
+                getFridgeRecipeBtn.textContent = 'Generate Recipe';
+                fridgeLoader.classList.add('hidden');
+            }
+        }
+        
+        // --- NEW FEATURE LOGIC (Cravings Counselor) ---
+
+        function openCravingsModal() {
+            document.getElementById('cravingsModal').classList.remove('hidden');
+            document.getElementById('cravingsInput').value = '';
+            document.getElementById('cravingsResult').innerHTML = '<p class="text-center text-gray-500">Tell the counselor what you are craving to get started.</p>';
+        }
+
+        async function getCravingsAdvice() {
+            const craving = document.getElementById('cravingsInput').value.trim();
+            if (!craving) {
+                document.getElementById('cravingsResult').innerHTML = '<p class="text-red-500">Please describe your craving!</p>';
+                return;
+            }
+
+            // --- CRITICAL FIX: The prompt is now set up to ask for pipe-separated text ---
+            const prompt = `
+                USER CRAVING: "${craving}"
+                
+                ACTION: Act as a supportive nutrition counselor. Acknowledge the craving, suggest one small, healthy compromise/substitution, and provide a short, motivational statement.
+                
+                OUTPUT FORMAT: Respond ONLY with the three pieces of information separated by a triple pipe (|||).
+                1. Acknowledgment
+                2. Compromise
+                3. Motivation
+                
+                EXAMPLE OUTPUT: That sounds tough, but totally normal! ||| Try a small handful of walnuts, which are rich in healthy fats, instead. ||| You've got this, making mindful choices is a journey!
+            `;
+            const systemInstruction = "You MUST act as a supportive nutrition counselor. Respond ONLY with the three pieces of information separated by a triple pipe (|||). Do NOT use markdown, JSON, or any other formatting.";
+            // --- END CRITICAL FIX ---
+
+            document.getElementById('cravingsInput').disabled = true;
+            document.getElementById('closeCravingsBtn').disabled = true;
+            document.getElementById('cravingsLoader').classList.remove('hidden');
+            document.getElementById('cravingsResult').innerHTML = '';
+
+            try {
+                // We are now expecting a pipe-separated string, not JSON.
+                const response = await fetch(API_URL_FAST, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        tools: [{ "google_search": {} }],
+                        systemInstruction: { parts: [{ text: systemInstruction }] },
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API call failed with status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const textOutput = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!textOutput) {
+                    throw new Error('No text content received.');
+                }
+                
+                // Clean the output (just in case of spaces) and split by the triple pipe
+                const cleanOutput = textOutput.trim();
+                
+                // FIX: Use a flexible regex to look for ||| or || or | as a separator, ensuring at least 3 parts are found.
+                // The AI outputted "||", so we must account for that.
+                const parts = cleanOutput.split(/\|\|\||\|\|/g).map(p => p.trim());
+                
+                if (parts.length >= 3) {
+                    const [acknowledgment, compromise, motivation] = parts;
+
+                    document.getElementById('cravingsResult').innerHTML = `
+                        <div class="p-4 space-y-3 bg-rose-100 rounded-lg border border-rose-200">
+                            <p class="font-semibold text-rose-700">${acknowledgment}</p>
+                            <p class="text-sm text-gray-700"><strong>Smart Swap:</strong> ${compromise}</p>
+                            <p class="text-sm italic text-gray-600">${motivation}</p>
+                        </div>
+                    `;
+                } else {
+                    throw new Error(`Invalid response structure. Expected 3 parts separated by |||, but got: ${cleanOutput}`);
+                }
+            } catch (error) {
+                document.getElementById('cravingsResult').innerHTML = `<p class="text-red-500">❌ Counselor failed: ${error.message}</p>`;
+            } finally {
+                document.getElementById('cravingsInput').disabled = false;
+                document.getElementById('closeCravingsBtn').disabled = false;
+                document.getElementById('cravingsLoader').classList.add('hidden');
+            }
+        }
+
+
+        // --- CORE APP FLOW (LIVE) ---
+
+        const getNutritionPlan = async () => {
+            // Existing logic to gather user input...
+            const age = document.getElementById('age').value;
+            const weight = document.getElementById('weight').value;
+            const height = document.getElementById('height').value;
+            const gender = document.getElementById('gender').value;
+            const goal = document.getElementById('goal').value;
+            const preferences = document.getElementById('preferences').value;
+
+
+            if (!age || !weight || !height) {
+                resultCards.innerHTML = '<div class="p-4 bg-red-100 text-red-700 rounded-lg font-medium border border-red-200">Please fill in your age, weight, and height to get a plan.</div>';
+                document.getElementById('resultContainer').classList.remove('hidden');
+                return;
+            }
+
+            // --- CRUCIAL: Enhanced Prompt for Constraint Enforcement ---
+            const constraintCheck = [];
+            if (preferences.toLowerCase().includes('veg') || preferences.toLowerCase().includes('vegetarian')) {
+                constraintCheck.push('Must ONLY use vegetarian ingredients.');
+            }
+            if (preferences.toLowerCase().includes('dessert') || preferences.toLowerCase().includes('sweet')) {
+                constraintCheck.push('Include a healthy, low-sugar dessert option for one of the two snacks. Name it "Snack 2 (Dessert)".');
+            }
+            if (goal.toLowerCase().includes('muscle gain')) {
+                 constraintCheck.push('The plan must be very high in protein for muscle gain.');
+            } else if (goal.toLowerCase().includes('weight loss')) {
+                 constraintCheck.push('The total daily calories must be in a caloric deficit appropriate for weight loss, and the plan must be moderate to high in protein for satiety.');
+            }
+
+
+            const userPrompt = `
+                You are a world-class nutritionist, and you are helping a user on their personal health quest, which they call "VitaQuest".
+                I need a personalized one-day nutrition and diet plan.
+                Here is my information:
+                - Gender: ${gender}
+                - Age: ${age} years old
+                - Weight: ${weight} kg
+                - Height: ${height} cm
+                - Primary Goal: ${goal}
+                - Dietary Preferences/Restrictions: ${preferences || 'None specified.'}
+                - **Crucial Constraints to Enforce:** ${constraintCheck.join(' ')}
+
+                Provide a unique, creative, and detailed plan for a full day (Breakfast, Lunch, Dinner, and 2 snacks).
+                The tone should be encouraging and motivating, like a guide on a quest.
+                Respond with a single JSON array of five meal objects.
+                Each meal object must have the following properties: mealType, title, description, recipe (ingredients: array of strings, instructions: array of strings), and nutritionFacts (calories, protein, fat, carbs, fiber).
+            `;
+
+            const systemInstruction = "You are a world-class nutritionist and diet planning expert. Your job is to provide safe, realistic, and personalized dietary advice. You MUST enforce the constraints and respond ONLY with a valid JSON array of meal objects, with no external markdown or text. **Crucial Instruction:** When generating titles for international cuisine, prioritize specific, well-known names (e.g., 'Chole Masala') over generic descriptions, but avoid rare or complex foreign terms. The goal is clarity and authenticity.";
+            // --- END CRUCIAL INSTRUCTION ---
+
+            // Show loading
+            generateBtn.disabled = true;
+            generateBtn.classList.add('hidden');
+            loader.classList.remove('hidden');
+            document.getElementById('resultContainer').classList.add('hidden');
+            milestoneDiv.classList.add('hidden');
+            resultCards.innerHTML = '';
+            loadingMessage.textContent = 'Mapping the path to your next milestone...';
+
+            try {
+                const mealPlan = await generateContentWithRetry(userPrompt, systemInstruction, loadingMessage);
+
+                if (Array.isArray(mealPlan)) {
+                    lastGeneratedPlan = mealPlan; 
+                    resultCards.innerHTML = mealPlan.map(meal => buildMealCard(meal)).join('');
+                    milestoneDiv.classList.remove('hidden');
+                    featureButtons.classList.remove('hidden'); 
+                } else {
+                    throw new Error('Invalid or empty plan structure returned.');
+                }
+            } catch (error) {
+                console.error("Plan Generation Failed:", error);
+                resultCards.innerHTML = `<div class="p-4 bg-red-100 text-red-700 rounded-lg font-medium border border-red-200">❌ Failed to generate plan. Please try again. Error: ${error.message}</div>`;
+                featureButtons.classList.add('hidden'); 
+            } finally {
+                loader.classList.add('hidden');
+                generateBtn.disabled = false;
+                generateBtn.classList.remove('hidden');
+                document.getElementById('resultContainer').classList.remove('hidden');
+            }
+        };
+
+        const searchFood = async () => {
+            const query = searchBar.value.trim();
+            if (!query) {
+                searchResultCardDiv.innerHTML = '<div class="p-4 bg-red-100 text-red-700 rounded-lg font-medium border border-red-200">Please enter a food or meal to search for.</div>';
+                searchResultsDiv.classList.remove('hidden');
+                return;
+            }
+            
+            const searchPrompt = `
+                You are a world-class nutritionist and food expert. I need information for the meal: "${query}".
+                Provide a detailed description, a recipe, and a full nutritional breakdown. Also, provide three other meal suggestions with a similar nutritional profile.
+                
+                Respond with a single JSON object. The object must have two main properties: "mealDetails" (the full info for the search query) and "suggestions" (an array of 3 suggestion objects).
+                
+                mealDetails must have: title, description, recipe (ingredients: array of strings, instructions: array of strings), nutritionFacts (calories, protein, fat, carbs, fiber).
+                suggestions must be an array of 3 objects, each with: title, description, recipe (ingredients: array of strings, instructions: array of strings), and nutritionFacts (calories, protein, fat, carbs, fiber).
+            `;
+
+            const systemInstruction = "You are a world-class nutritionist and food expert. You MUST respond ONLY with a single valid JSON object containing the mealDetails and suggestions arrays, with no external markdown or text. **Crucial Instruction:** When generating titles for international cuisine, prioritize specific, well-known names (e.g., 'Chole Masala') over generic descriptions, but avoid rare or complex foreign terms. The goal is clarity and authenticity.";
+
+            // Show loading
+            searchBtn.disabled = true;
+            searchBtn.textContent = 'Searching...';
+            searchLoader.classList.remove('hidden');
+            searchResultsDiv.classList.add('hidden');
+            searchResultCardDiv.innerHTML = '';
+            suggestionCards.innerHTML = '';
+            searchLoadingMessage.textContent = 'Consulting the Wise Scrolls for meal details...'; // Updated Message
+
+            try {
+                const fullResponse = await generateContentWithRetry(searchPrompt, systemInstruction, searchLoadingMessage);
+
+                if (fullResponse && fullResponse.mealDetails) {
+                    // 1. Display Search Result (Meal Details)
+                    searchResultCardDiv.innerHTML = buildMealCard(fullResponse.mealDetails);
+
+                    // 2. Display Suggestions
+                    const suggestions = fullResponse.suggestions;
+                    if (suggestions && Array.isArray(suggestions)) {
+                        const h4 = searchResultsDiv.querySelector('h4');
+                        if (h4) h4.textContent = "Suggested for You"; // Update H4 text
+                        suggestionCards.innerHTML = suggestions.map(suggestion => buildSuggestionCard(suggestion)).join('');
+                    } else {
+                        suggestionCards.innerHTML = '<div class="p-4 text-center text-gray-500">Could not generate similar meal suggestions.</div>';
+                    }
+                    searchResultsDiv.classList.remove('hidden');
+                } else {
+                    throw new Error('Invalid search result structure returned.');
+                }
+            } catch (error) {
+                console.error("Search Failed:", error);
+                searchResultCardDiv.innerHTML = `<div class="p-4 bg-red-100 text-red-700 rounded-lg font-medium border border-red-200">❌ Search failed. Please check your API key and try again.<br><small>${error.message}</small></div>`;
+                searchResultsDiv.classList.remove('hidden');
+            } finally {
+                // Update UI
+                searchBtn.disabled = false;
+                searchBtn.textContent = 'Search';
+                searchLoader.classList.add('hidden');
+            }
+        };
+
+        // --- Event Listeners and Setup ---
+
+        document.getElementById('planTab').addEventListener('click', () => {
+            document.getElementById('planTab').classList.replace('border-transparent', 'border-cyan-500');
+            document.getElementById('searchTab').classList.replace('border-cyan-500', 'border-transparent');
+            document.getElementById('planTab').classList.add('text-cyan-600');
+            document.getElementById('searchTab').classList.remove('text-cyan-600');
+            document.getElementById('planContent').classList.remove('hidden');
+            document.getElementById('searchContent').classList.add('hidden');
+        });
+
+        document.getElementById('searchTab').addEventListener('click', () => {
+            document.getElementById('searchTab').classList.replace('border-transparent', 'border-cyan-500');
+            document.getElementById('planTab').classList.replace('border-cyan-500', 'border-transparent');
+            document.getElementById('searchTab').classList.add('text-cyan-600');
+            document.getElementById('planTab').classList.remove('text-cyan-600');
+            document.getElementById('searchContent').classList.remove('hidden');
+            document.getElementById('planContent').classList.add('hidden');
+        });
+
+        document.getElementById('generateBtn').addEventListener('click', getNutritionPlan);
+        document.getElementById('searchBtn').addEventListener('click', searchFood);
+        
+        // NEW FEATURE LISTENERS
+        document.getElementById('fridgeBtn').addEventListener('click', openFridgeModal);
+        document.getElementById('getFridgeRecipeBtn').addEventListener('click', generateFridgeRecipe);
+        document.getElementById('closeFridgeBtn').addEventListener('click', () => document.getElementById('fridgeModal').classList.add('hidden'));
+
+        document.getElementById('cravingsBtn').addEventListener('click', openCravingsModal);
+        document.getElementById('cravingsInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); getCravingsAdvice(); }
+        });
+        document.getElementById('closeCravingsBtn').addEventListener('click', () => document.getElementById('cravingsModal').classList.add('hidden'));
+
+
+        window.onload = function() {
+            // Set random quote on load
+            const quotes = [
+                "The journey of a thousand miles begins with a single step.",
+                "Health is not about the weight you lose, but the life you gain.",
+                "Your body can stand almost anything. It's your mind that you have to convince.",
+                "Believe you can and you're halfway there."
+            ];
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            document.getElementById('motivationQuote').querySelector('p').textContent = `"${randomQuote}"`;
+
+            // Check API Key and disable app if missing
+            if (API_KEY === "") {
+                const disableButtons = (btn) => {
+                    btn.disabled = true;
+                    btn.textContent = "API Key Needed (Paste Key!)";
+                    btn.classList.remove('hover:from-teal-600', 'hover:to-cyan-700', 'bg-gradient-to-r', 'from-teal-500', 'to-cyan-600', 'hover:bg-purple-700', 'bg-purple-600', 'hover:bg-indigo-700', 'bg-indigo-600', 'hover:bg-rose-600', 'bg-rose-500', 'hover:bg-green-700', 'bg-green-600');
+                    btn.classList.add('bg-gray-400', 'cursor-not-allowed');
+                };
+
+                disableButtons(document.getElementById('generateBtn'));
+                disableButtons(document.getElementById('searchBtn'));
+                disableButtons(document.getElementById('fridgeBtn'));
+                disableButtons(document.getElementById('cravingsBtn'));
+
+                document.getElementById('apiKeyMessage').classList.remove('hidden'); // Show the warning
+            }
+        };
+        // Re-implementing the individual modal functions here, simplified for clarity/conciseness
+        async function getCravingsAdvice() {
+            const craving = document.getElementById('cravingsInput').value.trim();
+            if (!craving) {
+                document.getElementById('cravingsResult').innerHTML = '<p class="text-red-500">Please describe your craving!</p>';
+                return;
+            }
+            // --- CRITICAL FIX: The prompt is now set up to ask for pipe-separated text ---
+            const prompt = `
+                USER CRAVING: "${craving}"
+                
+                ACTION: Act as a supportive nutrition counselor. Acknowledge the craving, suggest one small, healthy compromise/substitution, and provide a short, motivational statement.
+                
+                OUTPUT FORMAT: Respond ONLY with the three pieces of information separated by a triple pipe (|||).
+                1. Acknowledgment
+                2. Compromise
+                3. Motivation
+                
+                EXAMPLE OUTPUT: That sounds tough, but totally normal! ||| Try a small handful of walnuts, which are rich in healthy fats, instead. ||| Remember, one choice doesn't define your entire VitaQuest!
+            `;
+            const systemInstruction = "You MUST act as a supportive nutrition counselor. Respond ONLY with the three pieces of information separated by a triple pipe (|||). Do NOT use markdown, JSON, or any other formatting.";
+            // --- END CRITICAL FIX ---
+
+            document.getElementById('cravingsInput').disabled = true;
+            document.getElementById('closeCravingsBtn').disabled = true;
+            document.getElementById('cravingsLoader').classList.remove('hidden');
+            document.getElementById('cravingsResult').innerHTML = '';
+
+            try {
+                // We are now expecting a pipe-separated string, not JSON.
+                const response = await fetch(API_URL_FAST, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        tools: [{ "google_search": {} }],
+                        systemInstruction: { parts: [{ text: systemInstruction }] },
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API call failed with status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const textOutput = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!textOutput) {
+                    throw new Error('No text content received.');
+                }
+                
+                // --- FINAL ROBUST PARSING FIX ---
+                // The AI is inconsistent, sometimes using ||| and sometimes ||. We check for both.
+                const cleanOutput = textOutput.trim();
+                let separator = '|||';
+                if (!cleanOutput.includes('|||') && cleanOutput.includes('||')) {
+                    separator = '||';
+                }
+                
+                const parts = cleanOutput.split(separator).map(p => p.trim());
+                
+                if (parts.length >= 3) {
+                    const [acknowledgment, compromise, motivation] = parts;
+
+                    document.getElementById('cravingsResult').innerHTML = `
+                        <div class="p-4 space-y-3 bg-rose-100 rounded-lg border border-rose-200">
+                            <p class="font-semibold text-rose-700">${acknowledgment}</p>
+                            <p class="text-sm text-gray-700"><strong>Smart Swap:</strong> ${compromise}</p>
+                            <p class="text-sm italic text-gray-600">${motivation}</p>
+                        </div>
+                    `;
+                } else {
+                    throw new Error(`Invalid response structure. Expected 3 parts separated by |||, but got: ${cleanOutput}`);
+                }
+            } catch (error) {
+                document.getElementById('cravingsResult').innerHTML = `<p class="text-red-500">❌ Counselor failed: ${error.message}</p>`;
+            } finally {
+                document.getElementById('cravingsInput').disabled = false;
+                document.getElementById('closeCravingsBtn').disabled = false;
+                document.getElementById('cravingsLoader').classList.add('hidden');
+            }
+        }
+    </script>
